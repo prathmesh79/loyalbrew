@@ -62,7 +62,7 @@ export function useAction<V = void, R = any>(
   });
 }
 
-export const useApi = <T = any,>(key: unknown[], path: string, extra: { refetchInterval?: number; enabled?: boolean } = {}) =>
+export const useApi = <T = any,>(key: unknown[], path: string, extra: { refetchInterval?: number; refetchIntervalInBackground?: boolean; enabled?: boolean } = {}) =>
   useQuery<T>({ queryKey: [...key, path], queryFn: () => api<T>(path), ...extra });
 
 /* ---------- states ---------- */

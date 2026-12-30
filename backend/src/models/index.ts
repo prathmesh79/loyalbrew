@@ -9,7 +9,7 @@ export const ROLES = ['SUPER_ADMIN', 'CAFE_OWNER', 'CAFE_STAFF', 'CUSTOMER'] as 
 export type Role = (typeof ROLES)[number];
 export const PERMISSIONS = [
   'pos', 'orders.view', 'orders.cancel', 'orders.refund', 'discounts', 'tables.transfer',
-  'redeem', 'products.manage', 'customers.view', 'reports.view',
+  'redeem', 'products.manage', 'customers.view', 'reports.view', 'kitchen',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 export const DEFAULT_STAFF_PERMISSIONS: Permission[] = ['pos', 'orders.view', 'redeem'];
@@ -160,6 +160,7 @@ const itemSchema = new Schema(
     discount: paise,
     tax: paise,
     total: paise,
+    sentQty: { type: Number, default: 0, min: 0 }, // how many the kitchen has been told about
   },
   { _id: false },
 );
@@ -191,6 +192,27 @@ orderSchema.index({ cafeId: 1, orderNo: 1 }, { unique: true });
 orderSchema.index({ cafeId: 1, status: 1, paidAt: -1 });
 orderSchema.index({ cafeId: 1, createdAt: -1 });
 export const Order = model('Order', orderSchema, 'orders');
+
+const ticketSchema = new Schema(
+  {
+    cafeId: id('Cafe'),
+    orderId: id('Order'),
+    orderNo: { type: Number, required: true },
+    tableName: str(''),
+    waiterId: id('User'),
+    waiterName: str(''),
+    items: [{ _id: false, productId: id('Product'), name: str(), qty: { type: Number, required: true } }],
+    status: { type: String, enum: ['new', 'ready', 'served', 'cancelled'], default: 'new' },
+    changed: { type: Boolean, default: false },
+    readyAt: Date,
+    servedAt: Date,
+  },
+  opts,
+);
+ticketSchema.index({ cafeId: 1, status: 1, createdAt: 1 });
+ticketSchema.index({ cafeId: 1, waiterId: 1, status: 1 });
+ticketSchema.index({ cafeId: 1, orderId: 1 });
+export const KitchenTicket = model('KitchenTicket', ticketSchema, 'kitchen_tickets');
 
 const paymentSchema = new Schema(
   {

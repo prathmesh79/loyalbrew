@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Banknote, Check, Coffee, CreditCard, Printer, Smartphone, Trash2 } from 'lucide-react';
+import { Banknote, Check, ChefHat, Coffee, CreditCard, Printer, Smartphone, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../../api/client';
@@ -15,7 +15,7 @@ export interface Category { _id: string; name: string; description: string; sort
 export interface TableInfo { _id: string; name: string; capacity: number; status: 'available' | 'occupied'; order: { _id: string; orderNo: number; total: number; items: number; since: string } | null }
 export interface Order {
   _id: string; orderNo: number; type: 'counter' | 'dine_in'; status: string; tableId: string | null; tableName: string;
-  items: { productId: string; name: string; price: number; taxBps: number; qty: number; total: number }[];
+  items: { productId: string; name: string; price: number; taxBps: number; qty: number; total: number; sentQty: number }[];
   discountType: 'none' | 'percent' | 'flat'; discountValue: number; subtotal: number; discount: number; tax: number; total: number;
   note: string; createdAt: string; paymentMethod: string; pricesIncludeTax: boolean; closedReason: string;
 }
@@ -114,7 +114,25 @@ export function Pos({ cafe }: { cafe: CafeRef }) {
     refresh();
     return res.order;
   }
-  const hold = useAction(saveOrder, { onSuccess: (o) => { toast(`Order #${o.orderNo} saved`); load(null); } });
+  // Items on screen that the kitchen has not been told about yet.
+  const unsent = lines.reduce((n, l) => n + Math.max(0, l.qty - (current?.items.find((i) => i.productId === l.productId)?.sentQty ?? 0)), 0);
+  const send = useAction(async () => {
+    const order = await saveOrder();
+    return (await api<{ order: Order }>(`/cafe/orders/${order._id}/kitchen`, { method: 'POST' })).order;
+  }, {
+    onSuccess: (order) => {
+      toast(`Sent to kitchen: ${order.tableName ? `table ${order.tableName}` : `order #${order.orderNo}`}`);
+      // A waiter moves on to the next table; a counter order stays for payment.
+      load(order.type === 'dine_in' ? null : order);
+      setSheet(false);
+      refresh();
+    },
+  });
+  const toKitchen = () => (
+    <button className="btn ghost" disabled={!ready || !unsent} onClick={() => send.mutate()}>
+      <ChefHat size={18} aria-hidden /> {send.isPending ? 'Sending…' : unsent || !lines.length ? `Send to kitchen${unsent ? ` (${unsent})` : ''}` : 'Kitchen has this order'}
+    </button>
+  );
   // The second tap on the confirm button is the cashier's statement that the money arrived.
   const pay = useAction(async (method: Method) => {
     const shown = totals.total;
@@ -163,7 +181,7 @@ export function Pos({ cafe }: { cafe: CafeRef }) {
   }, { onSuccess: (o) => setReceiptFor({ id: o._id, orderNo: o.orderNo, paid: null }) });
   const printed = Boolean(current) && !dirty && sessionStorage.getItem(`lb.printed.${current!._id}`) === signature(current!);
 
-  const ready = !switchTo.isPending && !printBill.isPending && lines.length > 0 && (type === 'counter' || Boolean(tableId)) && !pay.isPending && !hold.isPending;
+  const ready = !switchTo.isPending && !printBill.isPending && lines.length > 0 && (type === 'counter' || Boolean(tableId)) && !pay.isPending && !send.isPending;
   const visible = useMemo(() => (products.data?.products ?? []).filter((p) =>
     p.active && (category === 'all' || p.categoryId === category) && p.name.toLowerCase().includes(search.trim().toLowerCase())), [products.data, category, search]);
 
@@ -260,7 +278,7 @@ export function Pos({ cafe }: { cafe: CafeRef }) {
               <button className="btn gold lg block" disabled={!ready} onClick={() => printBill.mutate()}>
                 <Printer size={18} aria-hidden /> {printBill.isPending ? 'Preparing…' : 'Print bill'}
               </button>
-              {type === 'dine_in' && <button className="btn ghost" disabled={!ready} onClick={() => hold.mutate()}>Save to table, pay later</button>}
+              {toKitchen()}
             </>
           ) : confirming ? (
             <motion.div className="stack" style={{ gap: 8 }} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
@@ -282,6 +300,7 @@ export function Pos({ cafe }: { cafe: CafeRef }) {
                   <button key={key} className="pay-btn" disabled={!ready} onClick={() => setConfirming(key)}><Icon size={20} aria-hidden />{name}</button>
                 ))}
               </div>
+              {unsent > 0 && toKitchen()}
               <button className="link-btn" onClick={() => setReceiptFor({ id: current!._id, orderNo: current!.orderNo, paid: null })}>Print bill again</button>
             </>
           )}

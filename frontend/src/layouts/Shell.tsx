@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import {
-  BarChart3, Bell, Coffee, Gift, LayoutDashboard, LogOut, Menu, Receipt, ScanLine,
+  BarChart3, Bell, ChefHat, Coffee, Gift, LayoutDashboard, LogOut, Menu, Receipt, ScanLine,
   ShoppingBag, type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -32,6 +32,7 @@ export const staffNav: NavItem[] = [
   { to: '/staff/dashboard', label: 'Overview', icon: LayoutDashboard },
   { to: '/staff/pos', label: 'POS', icon: ShoppingBag, permission: ['pos'] },
   { to: '/staff/orders', label: 'Orders', icon: Receipt, permission: ['orders.view', 'pos'] },
+  { to: '/billing/kitchen', label: 'Kitchen', icon: ChefHat, permission: ['kitchen'] },
   { to: '/staff/redeem', label: 'Redeem', icon: ScanLine, permission: ['redeem'] },
 ];
 

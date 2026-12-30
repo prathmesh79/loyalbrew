@@ -17,6 +17,7 @@ import { confirmRedemption, lookupRedemption } from '../services/loyalty.js';
 import {
   cancelOrder, createOrder, findOrder, payOrder, receipt, refundOrder, transferOrder, updateOrder,
 } from '../services/orders.js';
+import { kitchenBoard, markReady, markServed, readyFor, sendToKitchen } from '../services/kitchen.js';
 import { assertWithinLimit, markInvoicePaid, subscriptionState, usage } from '../services/platform.js';
 import { dashboard, report, toCsv } from '../services/reports.js';
 import {
@@ -275,6 +276,24 @@ cafeRouter.post('/orders/:id/transfer', requirePermission('tables.transfer'), as
 });
 cafeRouter.get('/orders/:id/receipt', requirePermission('pos', 'orders.view'), async (req, res) => {
   res.json(await receipt(req.cafe!, idParam(req)));
+});
+
+/* ---------- kitchen ---------- */
+cafeRouter.post('/orders/:id/kitchen', requirePermission('pos'), async (req, res) => {
+  res.status(201).json(await sendToKitchen(req.cafe!._id, idParam(req), req.user!));
+});
+cafeRouter.get('/kitchen/tickets', requirePermission('kitchen'), async (req, res) => {
+  res.json({ tickets: await kitchenBoard(req.cafe!._id) });
+});
+cafeRouter.post('/kitchen/tickets/:id/ready', requirePermission('kitchen'), async (req, res) => {
+  res.json({ ticket: await markReady(req.cafe!._id, idParam(req)) });
+});
+cafeRouter.get('/kitchen/ready', requirePermission('pos'), async (req, res) => {
+  res.json({ tickets: await readyFor(req.cafe!._id, req.user!.id) });
+});
+cafeRouter.post('/kitchen/tickets/:id/served', requirePermission('pos'), async (req, res) => {
+  await markServed(req.cafe!._id, idParam(req), req.user!.id, req.member!.role === 'CAFE_OWNER');
+  res.json({ ok: true });
 });
 
 /* ---------- redemption at the counter ---------- */

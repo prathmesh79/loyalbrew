@@ -6,7 +6,7 @@ import { Page } from '../../layouts/Shell';
 import { day, inr, label, when } from '../../utils/format';
 
 const PERMISSIONS: [string, string][] = [
-  ['pos', 'Create bills and record payment'], ['orders.view', 'View order history'], ['redeem', 'Verify reward redemptions'],
+  ['pos', 'Waiter / cashier: take orders and payment'], ['kitchen', 'Chef: kitchen display'], ['orders.view', 'View order history'], ['redeem', 'Verify reward redemptions'],
   ['discounts', 'Apply discounts'], ['orders.cancel', 'Cancel unpaid orders'], ['orders.refund', 'Refund paid orders'],
   ['tables.transfer', 'Move orders between tables'], ['products.manage', 'Edit menu and stock'], ['customers.view', 'View customers'], ['reports.view', 'View reports'],
 ];

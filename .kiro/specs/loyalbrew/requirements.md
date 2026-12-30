@@ -39,6 +39,8 @@ Database-backed: today's sales, revenue, orders, average order value, total and 
 - Billing mode (`/billing/*`): full screen with only New bill, Orders and Redeem; remembered on the device until "Exit billing". `/owner/pos` leads there. Payment is two taps: choose Cash, UPI or Card, then confirm the amount received.
 - Owner sidebar has five sections (Home, Orders, Menu, Loyalty, Business) with tabs inside each.
 
+- Kitchen: "Send to kitchen" creates a ticket holding only items not yet sent. The kitchen screen (`/billing/kitchen`, `kitchen` permission) lists tickets oldest first with a Ready button. When ready, only the waiter who sent the ticket gets an on-screen alert with a tone, repeated every 30s until "Picked up". Removing items, cancelling or refunding withdraws them from pending tickets.
+
 ## R5 Catalog and inventory
 CRUD categories (name, description, order, status) and products (name, description, photo, price, category, tax, availability, active). Optional stock tracking with adjustments, movement history, low-stock warnings. Images upload via Cloudinary.
 

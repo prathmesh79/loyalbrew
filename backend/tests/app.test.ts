@@ -237,6 +237,44 @@ describe('3 staff permissions', () => {
   });
 });
 
+describe('kitchen display', () => {
+  async function join(name: string, email: string, permissions: string[]) {
+    const invited = await owner.post('/api/cafe/staff').send({ name, email, permissions });
+    const a = agent();
+    await a.post('/api/auth/accept-invite').send({ token: invited.body.inviteLink.split('token=')[1], password: 'staffpass1' });
+    return a;
+  }
+
+  it('sends only new items, and tells only the waiter who sent them', async () => {
+    const waiter = await join('Meena', 'meena@one.test', ['pos']);
+    const chef = await join('Chef', 'chef@one.test', ['kitchen']);
+    const items = (qty: number) => ({ type: 'dine_in', tableId, items: [{ productId, qty }] });
+    const order = (await waiter.post('/api/cafe/orders').send(items(2))).body.order;
+    const send = () => waiter.post(`/api/cafe/orders/${order._id}/kitchen`);
+    const first = await send();
+    expect(first.body.ticket.items[0].qty).toBe(2);
+    expect((await send()).body.error.code).toBe('NOTHING_NEW');
+
+    await waiter.put(`/api/cafe/orders/${order._id}`).send(items(3));
+    const second = await send();
+    expect(second.body.ticket.items[0].qty).toBe(1);
+    await waiter.put(`/api/cafe/orders/${order._id}`).send(items(2)); // the extra one is withdrawn
+    const board = (await chef.get('/api/cafe/kitchen/tickets')).body.tickets;
+    expect(board).toHaveLength(1);
+    expect(board[0].waiterName).toBe('Meena');
+
+    expect((await waiter.get('/api/cafe/kitchen/tickets')).status).toBe(403);
+    expect((await chef.post(`/api/cafe/orders/${order._id}/kitchen`)).status).toBe(403);
+    expect((await other.post(`/api/cafe/kitchen/tickets/${board[0]._id}/ready`)).status).toBe(409);
+    expect((await chef.post(`/api/cafe/kitchen/tickets/${board[0]._id}/ready`)).status).toBe(200);
+    expect((await waiter.get('/api/cafe/kitchen/ready')).body.tickets).toHaveLength(1);
+    expect((await owner.get('/api/cafe/kitchen/ready')).body.tickets).toHaveLength(0);
+    expect((await waiter.post(`/api/cafe/kitchen/tickets/${board[0]._id}/served`)).status).toBe(200);
+    expect((await waiter.get('/api/cafe/kitchen/ready')).body.tickets).toHaveLength(0);
+    await owner.post(`/api/cafe/orders/${order._id}/cancel`).send({ reason: 'test' });
+  });
+});
+
 describe('13-14 reward unlock and redemption', () => {
   it('unlocks at the threshold and redeems exactly once', async () => {
     expect((await owner.patch('/api/cafe/program').send({ cardSize: 3 })).status).toBe(200);

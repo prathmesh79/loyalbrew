@@ -41,8 +41,11 @@ export function useSession() {
   };
 }
 
+/** A chef with no billing rights goes straight to the kitchen screen. */
+const isChef = (user: User) => user.role === 'CAFE_STAFF' && user.cafes[0]?.permissions.includes('kitchen') && !user.cafes[0]?.permissions.includes('pos');
+
 export const homeFor = (user: User) =>
-  user.role === 'SUPER_ADMIN' ? '/super-admin/dashboard' : user.role === 'CAFE_OWNER' ? '/owner/dashboard' : '/staff/dashboard';
+  isChef(user) ? '/billing/kitchen' : user.role === 'SUPER_ADMIN' ? '/super-admin/dashboard' : user.role === 'CAFE_OWNER' ? '/owner/dashboard' : '/staff/dashboard';
 
 export function activeCafe(user: User): CafeRef | undefined {
   return user.cafes.find((c) => c.id === getCafeId()) ?? user.cafes[0];

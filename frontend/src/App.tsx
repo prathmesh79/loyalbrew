@@ -33,6 +33,8 @@ const Stands = pick(() => import('./pages/owner/Stands'), 'Stands');
 const Pos = pick(() => import('./pages/pos/Pos'), 'Pos');
 const OrdersPage = pick(() => import('./pages/pos/Orders'), 'OrdersPage');
 const RedeemPage = pick(() => import('./pages/pos/Redeem'), 'RedeemPage');
+const KitchenPage = pick(() => import('./pages/pos/Kitchen'), 'KitchenPage');
+const ReadyAlerts = pick(() => import('./pages/pos/ReadyAlerts'), 'ReadyAlerts');
 const AdminOverview = pick(admin, 'AdminOverview');
 const AdminCafes = pick(admin, 'AdminCafes');
 const AdminSubscriptions = pick(admin, 'AdminSubscriptions');
@@ -70,6 +72,7 @@ function CafeArea({ user, area }: { user: User; area: 'owner' | 'staff' }) {
       {cafe.status === 'suspended'
         ? <Page title="Cafe suspended"><p>This cafe account is suspended. Contact LoyalBrew support.</p></Page>
         : <Lazy key={pathname}><Outlet context={cafe} /></Lazy>}
+      <Suspense fallback={null}><ReadyAlerts cafe={cafe} /></Suspense>
     </Shell>
   );
 }
@@ -149,6 +152,7 @@ export function App() {
         <Route path="pos" element={<WithCafe permission={['pos']} render={(c) => <Pos cafe={c} />} />} />
         <Route path="orders" element={<WithCafe permission={['orders.view', 'pos']} render={(c) => <OrdersPage cafe={c} base="/billing" />} />} />
         <Route path="redeem" element={<WithCafe permission={['redeem']} render={() => <RedeemPage />} />} />
+        <Route path="kitchen" element={<WithCafe permission={['kitchen']} render={() => <KitchenPage />} />} />
       </Route>
 
       <Route path="staff" element={<StaffArea />}>

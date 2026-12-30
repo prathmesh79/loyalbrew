@@ -2,11 +2,12 @@ import type { Id } from '../utils/core.js';
 /** Billing. Every amount is computed here from database prices. */
 import mongoose, { type ClientSession } from 'mongoose';
 import {
-  BillOtp, Cafe, LoyaltyProgram, Membership, Order, Payment, Product, StampTransaction, StockMovement, Table,
+  BillOtp, Cafe, KitchenTicket, LoyaltyProgram, Membership, Order, Payment, Product, StampTransaction, StockMovement, Table,
   type CafeDoc, type OrderDoc,
 } from '../models/index.js';
 import { AppError, hmac, notFound, randomToken } from '../utils/core.js';
 import { assertUsable } from './platform.js';
+import { cancelTickets, removeFromKitchen } from './kitchen.js';
 
 export interface OrderInput {
   type: 'counter' | 'dine_in';
@@ -80,7 +81,7 @@ export async function priceOrder(cafe: CafeDoc, input: OrderInput, previous?: Or
   const inclusive = previous?.pricesIncludeTax ?? cafe.settings!.pricesIncludeTax;
   const totals = calculate(lines, input.discountType, input.discountValue, inclusive);
   return {
-    items: lines.map((l, i) => ({ ...l, ...totals.items[i]! })),
+    items: lines.map((l, i) => ({ ...l, ...totals.items[i]!, sentQty: Math.min(kept.get(String(l.productId))?.sentQty ?? 0, l.qty) })),
     subtotal: totals.subtotal,
     discount: totals.discount,
     tax: totals.tax,
@@ -127,11 +128,21 @@ export async function findOrder(cafeId: Id, orderId: string) {
 }
 
 export async function updateOrder(cafe: CafeDoc, orderId: string, input: OrderInput) {
-  const order = await findOrder(cafe._id, orderId);
-  if (order.status !== 'open') throw new AppError(409, 'ORDER_CLOSED', 'Only unpaid orders can be edited');
-  order.set({ ...(await priceOrder(cafe, input, order)), note: input.note ?? '' });
-  await order.save(); // optimistic concurrency rejects a stale edit
-  return order;
+  return transaction(async (session) => {
+    const order = await Order.findOne({ _id: orderId, cafeId: cafe._id }).session(session);
+    if (!order) throw notFound('Order');
+    if (order.status !== 'open') throw new AppError(409, 'ORDER_CLOSED', 'Only unpaid orders can be edited');
+    const sent = new Map(order.items.map((i) => [String(i.productId), i.sentQty]));
+    order.set({ ...(await priceOrder(cafe, input, order)), note: input.note ?? '' });
+    await order.save({ session }); // optimistic concurrency rejects a stale edit
+    for (const item of order.items) {
+      const key = String(item.productId);
+      sent.set(key, Math.max(0, (sent.get(key) ?? 0) - item.sentQty));
+      if (!sent.get(key)) sent.delete(key);
+    }
+    if (sent.size) await removeFromKitchen(cafe._id, order._id, sent, session);
+    return order;
+  });
 }
 
 export async function transferOrder(cafeId: Id, orderId: string, tableId: string) {
@@ -143,6 +154,7 @@ export async function transferOrder(cafeId: Id, orderId: string, tableId: string
     await Table.updateOne({ _id: order.tableId, cafeId, currentOrderId: order._id }, { currentOrderId: null }, { session });
     order.set({ tableId: target._id, tableName: target.name });
     await order.save({ session });
+    await KitchenTicket.updateMany({ cafeId, orderId: order._id, status: { $in: ['new', 'ready'] } }, { tableName: target.name }, { session });
     return order;
   });
 }
@@ -217,6 +229,7 @@ export async function cancelOrder(cafeId: Id, orderId: string, reason: string) {
     );
     if (!order) throw new AppError(409, 'ORDER_CLOSED', 'Only unpaid orders can be cancelled. Refund paid orders instead.');
     await BillOtp.updateOne({ cafeId, orderId: order._id }, { status: 'void' }, { session });
+    await cancelTickets(cafeId, order._id, session);
     if (order.tableId) await Table.updateOne({ _id: order.tableId, cafeId, currentOrderId: order._id }, { currentOrderId: null }, { session });
     return order;
   });
@@ -231,6 +244,7 @@ export async function refundOrder(cafeId: Id, userId: string, orderId: string, r
     );
     if (!order) throw new AppError(409, 'NOT_REFUNDABLE', 'Only paid orders can be refunded');
     await Payment.updateOne({ orderId: order._id, cafeId }, { status: 'refunded' }, { session });
+    await cancelTickets(cafeId, order._id, session);
     await BillOtp.updateOne({ orderId: order._id, cafeId }, { status: 'void' }, { session });
     const earned = await StampTransaction.findOne({ cafeId, orderId: order._id, type: 'earn' }).session(session);
     if (earned) {
