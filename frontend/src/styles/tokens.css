@@ -1,0 +1,37 @@
+:root {
+  --espresso: #211914;
+  --dark-coffee: #30251f;
+  --coffee: #493326;
+  --caramel: #b9854b;
+  --caramel-ink: #85592a; /* caramel darkened for text on cream (contrast) */
+  --gold: #d6ac70;
+  --latte: #e8d7bd;
+  --cream: #f7f3ec;
+  --sage: #71836a;
+  --sage-ink: #4f6049;
+  --white: #ffffff;
+  --danger: #a23b2a;
+  --muted: #6f6056;
+  --line: #e4d9c8;
+
+  --serif: 'Playfair Display', Georgia, serif;
+  --sans: 'Inter Variable', Inter, system-ui, sans-serif;
+
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.25rem;
+  --fs-xl: 1.75rem;
+  --fs-2xl: clamp(2rem, 3.5vw, 2.75rem);
+  --fs-3xl: clamp(2.6rem, 6.5vw, 5.25rem);
+
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 80px; --s9: 120px;
+
+  --r-sm: 4px;
+  --r-md: 6px;
+  --r-lg: 10px;
+  --shadow-sm: 0 1px 2px rgb(33 25 20 / 0.06), 0 4px 12px rgb(33 25 20 / 0.04);
+  --shadow-md: 0 12px 32px rgb(33 25 20 / 0.12);
+  --shadow-lg: 0 32px 80px rgb(10 6 4 / 0.45);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}

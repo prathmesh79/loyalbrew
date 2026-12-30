@@ -1,0 +1,47 @@
+.billing { min-height: 100dvh; background: var(--cream); }
+.billing-bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: var(--s4); height: 60px; padding: 0 var(--s4); background: var(--espresso); color: var(--cream); }
+.billing-name { font: 600 var(--fs-lg) var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.billing-bar nav { display: flex; gap: var(--s2); margin-inline: auto; }
+.billing-bar nav a { display: flex; align-items: center; gap: var(--s2); min-height: 40px; padding: 0 var(--s4); border-radius: 99px; text-decoration: none; font-weight: 600; font-size: var(--fs-sm); color: var(--latte); }
+.billing-bar nav a.active { background: var(--gold); color: var(--espresso); }
+.billing-bar em { font-style: normal; font-size: var(--fs-xs); min-width: 20px; height: 20px; border-radius: 10px; display: grid; place-items: center; background: var(--danger); color: #fff; }
+
+.cart-foot .sum.total { border-top: 0; padding-top: 0; font-size: var(--fs-xl); }
+.link-btn { border: 0; background: none; padding: 4px 0; cursor: pointer; font-size: var(--fs-sm); font-weight: 600; color: var(--caramel-ink); text-decoration: underline; }
+.pay-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); }
+.pay-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--s2) 0; min-height: 56px; border: 0; border-radius: var(--r-lg); background: var(--espresso); color: var(--cream); font-weight: 700; cursor: pointer; transition: background 0.2s, transform 0.15s var(--ease); }
+.pay-btn:hover:not(:disabled) { background: var(--coffee); transform: translateY(-2px); }
+.pay-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.table-chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 86px; overflow-y: auto; }
+.table-chips button { min-width: 44px; min-height: 36px; border: 1px solid var(--line); border-radius: var(--r-md); background: #fff; font-weight: 700; cursor: pointer; }
+.table-chips button.busy { border-color: var(--caramel); background: var(--latte); }
+.table-chips button[aria-pressed='true'] { background: var(--espresso); color: var(--gold); border-color: var(--espresso); }
+
+/* section tabs on management pages */
+.tabs-bar { display: flex; gap: 4px; padding: var(--s4) var(--s5) 0; overflow-x: auto; }
+.tabs-bar a { white-space: nowrap; padding: 8px 18px; border-radius: 99px; text-decoration: none; font-weight: 600; font-size: var(--fs-sm); color: var(--coffee); border: 1px solid rgb(185 133 75 / 0.25); background: rgb(255 253 249 / 0.7); }
+.tabs-bar a.active { background: var(--espresso); color: var(--gold); border-color: var(--espresso); }
+.start-billing { margin: 0 var(--s3) var(--s4); }
+
+@media (max-width: 700px) {
+  .billing-name { display: none; }
+  .billing-bar { gap: var(--s2); padding: 0 var(--s2); }
+  .billing-bar nav { margin-inline: 0; flex: 1; }
+  .billing-bar nav a { padding: 0 var(--s3); }
+  .billing-bar nav a svg { display: none; }
+  .billing-bar > .btn span { display: none; }
+  .tabs-bar { padding: var(--s3) var(--s3) 0; }
+}
+
+/* short laptop screens: give the item list the room */
+@media (max-height: 640px) and (min-width: 761px) {
+  .billing .pos-rail { padding: var(--s2) var(--s3); }
+  .billing .pos-rail button { min-height: 40px; }
+  .cart-head { padding: var(--s2) var(--s4); }
+  .cart-line { padding: 4px 0; }
+  .cart-foot { gap: 4px; padding: var(--s2) var(--s4); }
+  .cart-foot .sum.total { font-size: var(--fs-lg); }
+  .pay-btn { flex-direction: row; justify-content: center; gap: 6px; min-height: 46px; }
+}
+
+.copy-only { display: none; } /* kept mounted so another copy can be printed */
